@@ -278,16 +278,20 @@ function openNewDeckModal() {
     const formHTML = `
         <form id="deckForm" class="modal-form">
             <div class="form-group">
-                <label for="deckName" class="form-label">Deck Name</label>
+                <label for="deckName" class="form-label">Deck Name <span style="color: var(--color-danger);">*</span></label>
                 <input 
                     type="text" 
                     id="deckName" 
                     class="form-input" 
                     placeholder="e.g., Spanish Vocabulary"
                     required
+                    minlength="1"
                     maxlength="50"
+                    autocomplete="off"
+                    aria-describedby="deckNameHelp deckNameError"
                 >
-                <span id="deckNameError" class="form-error"></span>
+                <small id="deckNameHelp" style="color: var(--color-text-secondary);">Maximum 50 characters</small>
+                <span id="deckNameError" class="form-error" role="alert"></span>
             </div>
             <div class="form-actions">
                 <button type="button" class="btn btn-control" onclick="closeModal()">Cancel</button>
@@ -298,16 +302,48 @@ function openNewDeckModal() {
     
     openModal('Create New Deck', formHTML);
     
+    const nameInput = document.getElementById('deckName');
+    const errorSpan = document.getElementById('deckNameError');
+    
+    // Real-time validation feedback
+    nameInput.addEventListener('input', () => {
+        const value = nameInput.value.trim();
+        if (value.length === 0) {
+            errorSpan.textContent = '';
+        } else if (value.length > 50) {
+            errorSpan.textContent = 'Name is too long';
+            nameInput.setCustomValidity('Name is too long');
+        } else {
+            errorSpan.textContent = '';
+            nameInput.setCustomValidity('');
+        }
+    });
+    
     // Handle form submission
     document.getElementById('deckForm').addEventListener('submit', (e) => {
         e.preventDefault();
-        const nameInput = document.getElementById('deckName');
-        const errorSpan = document.getElementById('deckNameError');
         const name = nameInput.value.trim();
         
         // Validate input
         if (!name) {
             errorSpan.textContent = 'Deck name is required';
+            nameInput.focus();
+            return;
+        }
+        
+        if (name.length > 50) {
+            errorSpan.textContent = 'Name must be 50 characters or less';
+            nameInput.focus();
+            return;
+        }
+        
+        // Check for duplicate names
+        const isDuplicate = appState.decks.some(deck => 
+            deck.name.toLowerCase() === name.toLowerCase()
+        );
+        
+        if (isDuplicate) {
+            errorSpan.textContent = 'A deck with this name already exists';
             nameInput.focus();
             return;
         }
@@ -455,26 +491,32 @@ function openNewCardModal() {
     const formHTML = `
         <form id="cardForm" class="modal-form">
             <div class="form-group">
-                <label for="cardFront" class="form-label">Front (Question)</label>
+                <label for="cardFront" class="form-label">Front (Question) <span style="color: var(--color-danger);">*</span></label>
                 <textarea 
                     id="cardFront" 
                     class="form-textarea" 
                     placeholder="e.g., What is the capital of France?"
                     required
+                    minlength="1"
                     maxlength="500"
+                    aria-describedby="cardFrontHelp cardFrontError"
                 ></textarea>
-                <span id="cardFrontError" class="form-error"></span>
+                <small id="cardFrontHelp" style="color: var(--color-text-secondary);"><span id="frontCount">0</span>/500 characters</small>
+                <span id="cardFrontError" class="form-error" role="alert"></span>
             </div>
             <div class="form-group">
-                <label for="cardBack" class="form-label">Back (Answer)</label>
+                <label for="cardBack" class="form-label">Back (Answer) <span style="color: var(--color-danger);">*</span></label>
                 <textarea 
                     id="cardBack" 
                     class="form-textarea" 
                     placeholder="e.g., Paris"
                     required
+                    minlength="1"
                     maxlength="500"
+                    aria-describedby="cardBackHelp cardBackError"
                 ></textarea>
-                <span id="cardBackError" class="form-error"></span>
+                <small id="cardBackHelp" style="color: var(--color-text-secondary);"><span id="backCount">0</span>/500 characters</small>
+                <span id="cardBackError" class="form-error" role="alert"></span>
             </div>
             <div class="form-actions">
                 <button type="button" class="btn btn-control" onclick="closeModal()">Cancel</button>
@@ -485,11 +527,33 @@ function openNewCardModal() {
     
     openModal('Create New Card', formHTML);
     
+    const frontInput = document.getElementById('cardFront');
+    const backInput = document.getElementById('cardBack');
+    const frontCount = document.getElementById('frontCount');
+    const backCount = document.getElementById('backCount');
+    
+    // Character counters
+    frontInput.addEventListener('input', () => {
+        frontCount.textContent = frontInput.value.length;
+        if (frontInput.value.length > 450) {
+            frontCount.style.color = 'var(--color-danger)';
+        } else {
+            frontCount.style.color = 'var(--color-text-secondary)';
+        }
+    });
+    
+    backInput.addEventListener('input', () => {
+        backCount.textContent = backInput.value.length;
+        if (backInput.value.length > 450) {
+            backCount.style.color = 'var(--color-danger)';
+        } else {
+            backCount.style.color = 'var(--color-text-secondary)';
+        }
+    });
+    
     // Handle form submission
     document.getElementById('cardForm').addEventListener('submit', (e) => {
         e.preventDefault();
-        const frontInput = document.getElementById('cardFront');
-        const backInput = document.getElementById('cardBack');
         const front = frontInput.value.trim();
         const back = backInput.value.trim();
         
@@ -500,8 +564,20 @@ function openNewCardModal() {
             return;
         }
         
+        if (front.length > 500) {
+            document.getElementById('cardFrontError').textContent = 'Front must be 500 characters or less';
+            frontInput.focus();
+            return;
+        }
+        
         if (!back) {
             document.getElementById('cardBackError').textContent = 'Back is required';
+            backInput.focus();
+            return;
+        }
+        
+        if (back.length > 500) {
+            document.getElementById('cardBackError').textContent = 'Back must be 500 characters or less';
             backInput.focus();
             return;
         }
