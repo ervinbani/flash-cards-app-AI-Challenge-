@@ -848,6 +848,7 @@ function renderToolbar() {
 /**
  * Render the card display area
  * AI FIX: Properly resets flip state when navigating
+ * ENHANCEMENT: Added aria-live region for screen reader announcements
  */
 function renderCardDisplay() {
     if (!appState.activeDeckId) {
@@ -882,7 +883,11 @@ function renderCardDisplay() {
     
     // Render card with flip animation
     elements.cardDisplay.innerHTML = `
-        <div class="study-card ${appState.ui.isCardFlipped ? 'is-flipped' : ''}" onclick="flipCard()">
+        <div class="study-card ${appState.ui.isCardFlipped ? 'is-flipped' : ''}" 
+             onclick="flipCard()"
+             role="region"
+             aria-label="Study card"
+             tabindex="0">
             <div class="card-face card-face-front">
                 <span class="card-face-label">Front</span>
                 <div class="card-face-content">${escapeHtml(currentCard.front)}</div>
@@ -906,6 +911,9 @@ function renderCardDisplay() {
         : `${appState.ui.currentCardIndex + 1} / ${filteredCards.length}`;
     
     elements.cardCounter.textContent = counterText;
+    
+    // Announce to screen readers
+    announceCardChange();
 }
 
 /**
@@ -1025,6 +1033,33 @@ function debounce(func, wait) {
         clearTimeout(timeout);
         timeout = setTimeout(later, wait);
     };
+}
+
+/**
+ * Announce card changes to screen readers
+ * ACCESSIBILITY ENHANCEMENT: Dynamic content announcements
+ */
+function announceCardChange() {
+    const filteredCards = getFilteredCards();
+    if (filteredCards.length === 0) return;
+    
+    const currentCard = filteredCards[appState.ui.currentCardIndex];
+    const side = appState.ui.isCardFlipped ? 'Back' : 'Front';
+    const content = appState.ui.isCardFlipped ? currentCard.back : currentCard.front;
+    const announcement = `Card ${appState.ui.currentCardIndex + 1} of ${filteredCards.length}. ${side}: ${content}`;
+    
+    // Create or update live region
+    let liveRegion = document.getElementById('sr-live-region');
+    if (!liveRegion) {
+        liveRegion = document.createElement('div');
+        liveRegion.id = 'sr-live-region';
+        liveRegion.setAttribute('aria-live', 'polite');
+        liveRegion.setAttribute('aria-atomic', 'true');
+        liveRegion.classList.add('sr-only');
+        document.body.appendChild(liveRegion);
+    }
+    
+    liveRegion.textContent = announcement;
 }
 
 // ===================================
